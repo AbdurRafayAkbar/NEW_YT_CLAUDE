@@ -4,6 +4,7 @@ import type { IEngine } from "../engine/IEngine";
 import { createEngine } from "../engine/factory";
 import { OUTPUT } from "../schema/quiz";
 import type { AnyProject } from "../schema/project";
+import { createPreviewAudio, type PreviewAudio } from "../engine/audio/PreviewAudio";
 import { useStudio } from "../store";
 
 /**
@@ -21,6 +22,7 @@ export function Preview() {
   const appRef = useRef<Application | null>(null);
   const engineRef = useRef<IEngine<AnyProject> | null>(null);
   const appReady = useRef<Promise<Application> | null>(null);
+  const audioRef = useRef<PreviewAudio | null>(null);
   const project = useStudio((s) => s.project);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,6 +59,15 @@ export function Preview() {
     };
   }, []);
 
+  // Create the realtime audio controller exactly once.
+  useEffect(() => {
+    audioRef.current = createPreviewAudio();
+    return () => {
+      audioRef.current?.dispose();
+      audioRef.current = null;
+    };
+  }, []);
+
   // Build / rebuild the engine whenever the project changes.
   useEffect(() => {
     let disposed = false;
@@ -78,6 +89,16 @@ export function Preview() {
         engineRef.current = engine;
         engine.seek(useStudio.getState().time);
         app.renderer.render(app.stage);
+
+        // Install audio cues for the new project.
+        const cues = engine.audioCues?.() ?? [];
+        if (project.template === "quiz") {
+          const a = project.audio;
+          audioRef.current?.setCues(cues, a.music, a.musicGain);
+        } else {
+          audioRef.current?.setCues([], "none", 0);
+        }
+
         setError(null);
       } catch (err) {
         if (!disposed) {
@@ -114,6 +135,7 @@ export function Preview() {
         }
         engine.seek(t);
         app.renderer.render(app.stage);
+        audioRef.current?.frame(t, st.playing);
       }
       raf = requestAnimationFrame(tick);
     };
