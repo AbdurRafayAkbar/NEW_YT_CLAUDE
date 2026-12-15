@@ -11,6 +11,9 @@
 /** One-shot effect names, plus the looping ambient bed. */
 export type SoundName = "tick" | "pop" | "swoosh" | "ding" | "fanfare";
 
+/** Which looping music bed plays under the timeline. */
+export type AmbientMusic = "none" | "ambient";
+
 /** A scheduled sound: play `sound` at absolute time `t` (seconds), scaled by `gain`. */
 export interface AudioCue {
   t: number;
@@ -158,6 +161,52 @@ export function renderAmbientBed(ctx: BaseAudioContext): AudioBuffer {
   }
   cache.set("__ambient" as SoundName, buf);
   return buf;
+}
+
+export interface MixOptions {
+  cues: AudioCue[];
+  music: AmbientMusic;
+  musicGain: number;
+  durationSec: number;
+  sampleRate?: number;
+}
+
+/**
+ * Render the full audio mix (all cues + optional ambient bed) to a single mono
+ * AudioBuffer via an OfflineAudioContext. The cue buffers and ambient bed are
+ * the same ones the preview plays, positioned at the same times, so the
+ * exported audio matches what was heard while scrubbing.
+ */
+export async function renderOfflineMix(opts: MixOptions): Promise<AudioBuffer> {
+  const sr = opts.sampleRate ?? 48000;
+  const len = Math.max(1, Math.ceil(opts.durationSec * sr));
+  const ctx = new OfflineAudioContext(1, len, sr);
+  const master = ctx.createGain();
+  master.gain.value = 1;
+  master.connect(ctx.destination);
+
+  for (const cue of opts.cues) {
+    if (cue.t >= opts.durationSec) continue;
+    const src = ctx.createBufferSource();
+    src.buffer = renderSound(ctx, cue.sound);
+    const g = ctx.createGain();
+    g.gain.value = cue.gain;
+    src.connect(g).connect(master);
+    src.start(cue.t);
+  }
+
+  if (opts.music !== "none") {
+    const src = ctx.createBufferSource();
+    src.buffer = renderAmbientBed(ctx);
+    src.loop = true;
+    const g = ctx.createGain();
+    g.gain.value = opts.musicGain;
+    src.connect(g).connect(master);
+    src.start(0);
+    src.stop(opts.durationSec);
+  }
+
+  return ctx.startRendering();
 }
 
 // Per-context buffer cache (contexts differ in sample rate).

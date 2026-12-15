@@ -9,7 +9,7 @@ import {
 } from "pixi.js";
 import { gsap } from "gsap";
 import type { IEngine } from "../IEngine";
-import type { AudioCue } from "../audio/sounds";
+import type { AudioCue, AmbientMusic } from "../audio/sounds";
 import { makeRng } from "../rng";
 import {
   OUTPUT,
@@ -55,6 +55,12 @@ export class QuizEngine implements IEngine<QuizProject> {
    * Deterministic sound-effect cues, timed to the same cursor math as
    * `buildTimeline` / `quizDuration`. Returns [] when audio is disabled.
    */
+  audioSettings(): { music: AmbientMusic; musicGain: number } {
+    const audio = this.project.audio;
+    if (!audio.enabled) return { music: "none", musicGain: 0 };
+    return { music: audio.music, musicGain: audio.musicGain };
+  }
+
   audioCues(): AudioCue[] {
     const audio = this.project.audio;
     if (!audio.enabled) return [];

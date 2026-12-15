@@ -1,5 +1,5 @@
 import type { Application } from "pixi.js";
-import type { AudioCue } from "./audio/sounds";
+import type { AudioCue, AmbientMusic } from "./audio/sounds";
 
 /**
  * Stable boundary between the UI and any render engine.
@@ -20,4 +20,9 @@ export interface IEngine<P = unknown> {
    * the offline export render. Omit (or return []) for a silent engine.
    */
   audioCues?(): AudioCue[];
+  /**
+   * Optional: music bed selection and its gain, for the export mix. Omit for a
+   * silent or music-free engine.
+   */
+  audioSettings?(): { music: AmbientMusic; musicGain: number };
 }
