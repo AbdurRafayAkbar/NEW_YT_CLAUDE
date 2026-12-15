@@ -57,12 +57,26 @@ export const TimingSchema = z.object({
 });
 export type Timing = z.infer<typeof TimingSchema>;
 
+/**
+ * Audio is synthesized procedurally at render time (no asset files), so it stays
+ * ~$0 and fully deterministic: the same cues drive preview and export.
+ *
+ * `.default({})` means every project gets audio even if its JSON omits the field,
+ * which keeps older/sample projects (that carry no `audio`) valid.
+ */
 export const AudioSchema = z
   .object({
-    path: z.string(),
-    gain: z.number().default(1),
+    /** Master on/off for all generated audio. */
+    enabled: z.boolean().default(true),
+    /** Gain applied to one-shot sound effects (ticks, pops, chimes). */
+    sfxGain: z.number().min(0).max(2).default(0.8),
+    /** Gain applied to the background music bed. */
+    musicGain: z.number().min(0).max(2).default(0.25),
+    /** Background music bed: "none" or a seeded ambient pad. */
+    music: z.enum(["none", "ambient"]).default("ambient"),
   })
-  .optional();
+  .default({});
+export type AudioSettings = z.infer<typeof AudioSchema>;
 
 export const QuizProjectSchema = z.object({
   schemaVersion: z.literal(1),

@@ -10,6 +10,7 @@ export const sampleV2: QuizProject = {
   template: "quiz",
   title: "GUESS THE WORD",
   seed: 12,
+  audio: { enabled: true, sfxGain: 0.8, musicGain: 0.25, music: "ambient" },
   theme: {
     id: "spotlight-blue",
     background: { type: "spotlight", colorInner: "#38bdf8", colorOuter: "#0f172a", bokeh: true },

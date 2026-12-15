@@ -6,6 +6,7 @@ export const sampleV1: QuizProject = {
   template: "quiz",
   title: "CAN YOU GET 26/26?",
   seed: 7,
+  audio: { enabled: true, sfxGain: 0.8, musicGain: 0.25, music: "ambient" },
   theme: {
     id: "warm",
     background: { type: "radial", colorInner: "#ff9d2f", colorOuter: "#c2410c", bokeh: true },
