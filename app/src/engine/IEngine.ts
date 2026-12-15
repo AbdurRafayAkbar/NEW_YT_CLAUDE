@@ -1,4 +1,5 @@
 import type { Application } from "pixi.js";
+import type { AudioCue } from "./audio/sounds";
 
 /**
  * Stable boundary between the UI and any render engine.
@@ -13,4 +14,10 @@ export interface IEngine<P = unknown> {
   durationSec(): number;
   /** Tear down scene + listeners. */
   dispose(): void;
+  /**
+   * Optional: deterministic one-shot sound cues over the whole timeline, each a
+   * pure function of the project data. Used by both the preview scheduler and
+   * the offline export render. Omit (or return []) for a silent engine.
+   */
+  audioCues?(): AudioCue[];
 }
