@@ -9,6 +9,7 @@ import {
 } from "pixi.js";
 import { gsap } from "gsap";
 import type { IEngine } from "../IEngine";
+import type { AudioCue } from "../audio/sounds";
 import { makeRng } from "../rng";
 import {
   OUTPUT,
@@ -48,6 +49,52 @@ export class QuizEngine implements IEngine<QuizProject> {
 
   durationSec(): number {
     return quizDuration(this.project);
+  }
+
+  /**
+   * Deterministic sound-effect cues, timed to the same cursor math as
+   * `buildTimeline` / `quizDuration`. Returns [] when audio is disabled.
+   */
+  audioCues(): AudioCue[] {
+    const audio = this.project.audio;
+    if (!audio.enabled) return [];
+    const { data, timing } = this.project;
+    const g = audio.sfxGain;
+    const cues: AudioCue[] = [];
+
+    let t = timing.intro;
+    for (const entry of data) {
+      // Wheel letter highlight.
+      cues.push({ t, sound: "swoosh", gain: 0.6 * g });
+      t += timing.wheelUpdate;
+
+      // Center swap (image or clue reveal).
+      t += timing.centerSwap;
+
+      // Prompt in.
+      t += timing.promptIn;
+
+      // Tiles fill one letter at a time; each fills at the END of its slice.
+      const letters = entry.answer.length;
+      for (let i = 0; i < letters; i++) {
+        t += timing.tilePerLetter;
+        cues.push({ t, sound: "tick", gain: 0.5 * g });
+      }
+
+      // Answer complete + bubble pop.
+      cues.push({ t, sound: "ding", gain: 0.7 * g });
+      cues.push({ t, sound: "pop", gain: 0.6 * g });
+      t += timing.bubblePop;
+
+      // Hold + exit.
+      t += timing.hold;
+      t += timing.exit;
+    }
+
+    // Outro scoreboard.
+    cues.push({ t, sound: "fanfare", gain: 0.9 * g });
+
+    return cues;
   }
 
   dispose(): void {
