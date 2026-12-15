@@ -13,7 +13,19 @@ header .sub { color: #9aa0a6; font-size: 14px; }
 main { display: grid; grid-template-columns: 420px 1fr; gap: 24px; align-items: start; }
 
 .stage { display: flex; flex-direction: column; gap: 12px; align-items: center; }
-.preview { line-height: 0; }
+.preview { line-height: 0; position: relative; }
+.preview-error {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(180, 30, 30, 0.92);
+  color: #fff;
+  font: 500 12px/1.4 system-ui, sans-serif;
+  z-index: 2;
+}
 
 .transport { display: flex; align-items: center; gap: 12px; width: 360px; }
 .transport button { padding: 8px 16px; border-radius: 8px; border: 0; background: #2d6cdf; color: #fff; cursor: pointer; }
